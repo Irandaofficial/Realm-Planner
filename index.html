@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Realm Planner — Gaming Events Calendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111b2a">
+<meta name="description" content="A personalized live calendar for your gaming events and alliances.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f1f4f8;--panel:#fff;--ink:#14202e;--mut:#5d6c7d;--line:#d8e0e9;--acc:#2a6fc0;--wos:#2a6fc0;--ks:#b0690c;--both:#7a4bb8;--bad:#c0392b;--good:#1e8e5a;--hd:#101c2e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1320;--panel:#142030;--ink:#e8eef5;--mut:#92a3b6;--line:#26374a;--acc:#4a90e0;--wos:#4a90e0;--ks:#e0962a;--both:#a67ae0;--bad:#ff7b6b;--good:#4cc790;--hd:#08101a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
+.top{background:var(--hd);color:#eaf2fb;padding:calc(12px + env(safe-area-inset-top,0)) 16px 10px}.in{max-width:720px;margin:0 auto}
+h1,h2,.big{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif}h1{margin:0 0 8px;font-size:1.4rem}h2{margin:18px 0 6px;font-size:1.1rem}
+.clock{display:flex;justify-content:space-between;font-size:.82rem;color:#aebfd2;margin-top:8px}.clock b{color:#fff;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:8px;border:1px solid #2c4263;background:#1a2b44;color:#b9cde2;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}.seg button.on{background:#eaf2fb;color:#101c2e}
+nav{display:flex;background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}nav button{flex:1;padding:11px;border:0;background:none;color:var(--mut);font:inherit;cursor:pointer;border-bottom:3px solid transparent}nav button.on{color:var(--ink);font-weight:700;border-color:var(--acc)}
+main{max-width:720px;margin:0 auto;padding:12px 16px 40px}section[hidden]{display:none}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chip{padding:6px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:20px;font:inherit;cursor:pointer}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;width:100%}
+.btn{padding:10px 14px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}.ghost{padding:9px 12px;border:1px solid var(--acc);border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+small,.mut{color:var(--mut)}small{display:block;font-size:.8rem}
+ul{list-style:none;margin:0;padding:0}
+.ev{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:9px 10px;margin-bottom:6px}
+.ev.WOS{border-left-color:var(--wos)}.ev.KS{border-left-color:var(--ks)}.ev.BOTH{border-left-color:var(--both)}
+.ev .b{flex:1;min-width:0}.ev b{display:block;overflow-wrap:anywhere}
+.g{font-weight:700;font-size:.72rem;padding:1px 6px;border-radius:6px;color:#fff;background:var(--acc)}.g.KS{background:var(--ks)}.g.BOTH{background:var(--both)}
+.ic{border:0;background:none;font-size:1.15rem;cursor:pointer;padding:4px}
+.day{margin:14px 0 6px;font-weight:700}.day i{font-style:normal;color:var(--acc);font-weight:600;margin-left:6px}
+.next{display:grid;gap:6px;margin-bottom:6px}.next .ev{padding:12px}.cd{font-family:Georgia,serif;font-weight:700;font-size:1.15rem;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+form{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+label{display:block;font-size:.8rem;color:var(--mut)}label input,label select{margin-top:2px}
+#bn{background:var(--acc);color:#fff;padding:10px 16px;font-weight:600;cursor:pointer}
+.tbd{color:var(--bad)}
+
+/* Realm Planner visual refresh */
+.stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 15px}.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;box-shadow:0 4px 14px rgba(18,31,47,.035)}.stat-card span{display:block;font-size:.57rem;letter-spacing:.11em;font-weight:800;color:#a17a47}.stat-card strong{display:block;font-family:Georgia,serif;font-size:1.55rem;line-height:1.2;color:var(--ink);margin:3px 0}.stat-card small{font-size:.65rem}@media(max-width:520px){.stat-row{gap:6px}.stat-card{padding:9px 8px}.stat-card span{font-size:.5rem;letter-spacing:.06em}.stat-card strong{font-size:1.3rem}.stat-card small{font-size:.58rem}}
+
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#172333;--mut:#758294;--line:#e1e6ed;--acc:#c18b42;--wos:#4f8ecb;--ks:#d18c39;--both:#8b70bb;--hd:#111b2a;--shadow:0 14px 34px rgba(21,35,52,.09)}
+body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em}
+.top{position:relative;isolation:isolate;overflow:hidden;background:#101a2a;color:#f8f4eb;padding:22px 18px 15px;min-height:310px}
+.top:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(8,15,27,.94) 0%,rgba(10,19,31,.77) 48%,rgba(10,19,31,.28) 100%),url('https://cdn.pixabay.com/photo/2019/09/18/09/55/castle-4486017_1280.jpg') center 48%/cover no-repeat;transform:scale(1.015)}
+.top:after{content:"";position:absolute;inset:auto 0 0;height:90px;z-index:-1;background:linear-gradient(transparent,rgba(8,15,27,.58))}
+.top .in{max-width:900px}.brandline{display:flex;align-items:center;gap:9px;font-size:.72rem;font-weight:800;letter-spacing:.18em;color:#f0d5a6}.brandmark{display:grid;place-items:center;width:26px;height:26px;border:1px solid #c89c60;border-radius:8px;color:#f5d9a7;font-size:1rem}.live-pill{margin-left:auto;border:1px solid rgba(225,203,164,.35);border-radius:99px;padding:5px 9px;font-size:.58rem;letter-spacing:.1em;color:#e6e0d2}.live-pill i{display:inline-block;width:6px;height:6px;background:#7bd5a3;border-radius:50%;margin-right:5px;box-shadow:0 0 9px #7bd5a3}
+.hero-copy{padding:27px 0 20px;max-width:440px}.eyebrow{display:block;font-size:.62rem;letter-spacing:.2em;font-weight:800;color:#d8b77f;margin:0 0 9px}.hero-copy h1{font-size:clamp(2rem,6vw,3.15rem);line-height:.98;letter-spacing:-.045em;margin:0;color:#fff;font-weight:700;text-shadow:0 3px 22px #07101c}.hero-copy h1 em{font-style:normal;color:#e8c58e}.hero-sub{font-size:.88rem;color:#d6dce5;max-width:330px;margin:12px 0 0}.profile-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.profile-label{font-size:.6rem;letter-spacing:.15em;color:#b6c1ce;font-weight:800}.seg{gap:7px}.seg button{flex:0 1 auto;min-width:100px;border:1px solid rgba(235,215,182,.28);background:rgba(13,26,43,.68);color:#d9e2ed;border-radius:9px;padding:8px 14px;backdrop-filter:blur(8px)}.seg button.on{background:#ead4ad;color:#1c2735;border-color:#ead4ad;box-shadow:0 4px 16px rgba(0,0,0,.15)}.clock{justify-content:flex-start;gap:24px;color:#b6c1ce;font-size:.66rem;letter-spacing:.08em;margin-top:15px}.clock b{color:#fff}
+nav{max-width:900px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:13px;position:sticky;top:8px;z-index:5;box-shadow:0 5px 20px rgba(17,30,46,.07);padding:4px}nav button{border:0;border-radius:9px;padding:11px 8px;font-size:.83rem}nav button.on{background:#f5eee2;color:#785222;border:0}
+main{max-width:900px;padding:15px 18px 50px}.realm-strip{display:flex;align-items:center;justify-content:space-between;min-height:92px;margin:0 0 14px;padding:17px 20px;border-radius:15px;overflow:hidden;color:#f6f4ed;background:linear-gradient(90deg,rgba(13,31,32,.92),rgba(14,36,36,.58)),url('https://cdn.pixabay.com/photo/2024/01/25/20/08/path-8532602_1280.jpg') center 48%/cover;box-shadow:var(--shadow)}.realm-strip .eyebrow{margin-bottom:4px;color:#d9bd8c}.realm-strip strong{display:block;font-family:Georgia,serif;font-size:1.22rem}.realm-strip small{color:#d9e2db}.strip-sigil{font-size:2.2rem;color:#e9d0a1;opacity:.9;margin-right:10px}
+.filters{gap:7px}.chip{border-radius:99px;background:var(--panel);padding:7px 13px;font-size:.78rem;border-color:var(--line)}.chip.on{background:#26384b;border-color:#26384b;color:#fff}.filters select{border-radius:9px;background:var(--panel);font-size:.82rem;max-width:230px!important}
+.month-wrap{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;margin:15px 0;box-shadow:var(--shadow)}.calendar-kicker{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.62rem;letter-spacing:.18em;font-weight:800;color:#b38a53}.calendar-hint{font-size:.67rem;letter-spacing:0;font-weight:500;color:var(--mut)}.month-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;margin:10px 0 12px}.month-head strong{font-family:Georgia,serif;font-size:1.4rem;color:var(--ink);letter-spacing:-.025em}.month-head button{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--bg);font-size:1.3rem;color:var(--ink)}.legend{display:flex;gap:15px;flex-wrap:wrap;margin:0 0 10px;color:var(--mut);font-size:.68rem}.legend span{display:flex;align-items:center;gap:5px}.legend-dot{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-dot.wos{background:var(--wos)}.legend-dot.ks{background:var(--ks)}.legend-dot.both{background:var(--both)}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:#8a96a5;font-size:.66rem;font-weight:800;letter-spacing:.08em;padding:7px 0}.cal-day{min-height:76px;border:1px solid #e9edf2;background:#fbfcfd;border-radius:10px;padding:7px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;transition:transform .15s,border-color .15s,background .15s}.cal-day:hover{transform:translateY(-1px);border-color:#c9a979}.cal-day.out{opacity:.38;background:transparent}.cal-day.today{outline:2px solid #d5b47f;outline-offset:-2px;background:#fffaf1}.cal-day.selected{background:#f5ecdc;border-color:#c59a5d;box-shadow:inset 0 0 0 1px #c59a5d}.cal-day .num{font-size:.82rem;font-weight:800;color:#344255}.cal-day.today .num{background:#c18b42;color:white;border-radius:50%;width:22px;height:22px;display:grid;place-items:center}.dots{display:flex;gap:4px;flex-wrap:wrap}.dot{width:7px;height:7px;border-radius:50%;background:var(--wos)}.dot.KS{background:var(--ks)}.dot.BOTH{background:var(--both)}.cal-count{font-size:.6rem;color:#7d8997;white-space:nowrap}.selected-day{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.selected-day h3{font-family:Georgia,serif;font-size:1rem;margin:0 0 9px;color:var(--ink)}
+.ev{border:1px solid var(--line);border-left-width:4px;border-radius:11px;box-shadow:0 3px 10px rgba(18,31,47,.035);padding:10px 11px}.ev b{font-size:.88rem}.ev small{line-height:1.5;font-size:.7rem}.g{font-size:.62rem;letter-spacing:.02em;border-radius:5px;padding:2px 6px}.ic{border-radius:8px;background:var(--bg);width:34px;height:34px}.day{font-family:Georgia,serif;font-size:.96rem;margin:18px 0 8px}.next .ev{padding:13px}.cd{font-size:1rem}h2{font-size:1.25rem;color:var(--ink);margin:22px 0 10px}.btn{border-radius:10px;padding:11px 15px;background:#26384b;box-shadow:0 5px 12px rgba(22,40,60,.12)}.ghost{border-radius:10px}form{border-radius:14px;box-shadow:var(--shadow);border-color:var(--line)}.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.settings-grid label{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px;box-shadow:0 3px 10px rgba(18,31,47,.03)}#bn{position:sticky;top:60px;z-index:8;border-radius:0 0 10px 10px;text-align:center;box-shadow:var(--shadow)}
+body[data-theme="dark"] .cal-day,body[data-theme="midnight"] .cal-day,body[data-theme="forest"] .cal-day{background:rgba(255,255,255,.035);border-color:var(--line)}body[data-theme="dark"] .cal-day.today,body[data-theme="midnight"] .cal-day.today,body[data-theme="forest"] .cal-day.today{background:rgba(193,139,66,.14)}body[data-theme="dark"] .cal-day.selected,body[data-theme="midnight"] .cal-day.selected,body[data-theme="forest"] .cal-day.selected{background:rgba(193,139,66,.18)}body[data-theme="dark"] .cal-day .num,body[data-theme="midnight"] .cal-day .num,body[data-theme="forest"] .cal-day .num{color:var(--ink)}body[data-theme="dark"] nav button.on,body[data-theme="midnight"] nav button.on,body[data-theme="forest"] nav button.on{background:rgba(193,139,66,.18);color:var(--ink)}
+@media(max-width:520px){.top{min-height:290px;padding-left:15px;padding-right:15px}.hero-copy{padding:23px 0 17px}.clock{gap:12px;justify-content:space-between;font-size:.59rem}.profile-wrap{gap:8px}.profile-label{width:100%}.seg button{min-width:0;padding:8px 12px;font-size:.82rem}.realm-strip{min-height:82px;padding:14px 16px}.month-wrap{padding:11px}.calendar-hint{max-width:145px;text-align:right}.month-head strong{font-size:1.2rem}.month-grid{gap:3px}.cal-day{min-height:57px;padding:5px 4px;border-radius:8px}.cal-count{font-size:.54rem}.dots{gap:3px}.dot{width:6px;height:6px}.weekday{font-size:.58rem}.legend{gap:9px;font-size:.61rem}main{padding-left:12px;padding-right:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+a.ic{text-decoration:none;color:inherit}details{margin:8px 0}details ol{padding-left:20px;margin:6px 0}details li{display:list-item;border:0;padding:2px 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <div class="brandline"><span class="brandmark">✦</span><span>REALM PLANNER</span><span class="live-pill"><i></i> LIVE SCHEDULE</span></div>
+ <div class="hero-copy"><p class="eyebrow">YOUR PERSONAL GAMING COMPANION</p><h1>Every battle.<br><em>Right on time.</em></h1><p class="hero-sub">A living calendar for your alliances, events and adventures.</p></div>
+ <div class="profile-wrap"><span class="profile-label">YOUR PROFILES</span><div class="seg" id="profs"></div></div>
+ <div class="clock"><span>UTC <b id="utc">--</b></span><span id="tzn"></span><span>LOCAL <b id="loc">--</b></span></div>
+</div></header>
+<nav><button data-v="ag">Agenda</button><button data-v="ev">Events</button><button data-v="sy">Calendar &amp; backup</button></nav>
+<div id="bn" hidden></div>
+<main>
+<div class="realm-strip"><div><span class="eyebrow">THE REALM AWAITS</span><strong>Plan your next move.</strong><small>All your events, gathered in one place.</small></div><span class="strip-sigil">⚔</span></div>
+<div class="stat-row" id="dashStats"><div class="stat-card"><span>COMING UP · 7 DAYS</span><strong id="statUpcoming">—</strong><small>scheduled events</small></div><div class="stat-card"><span>ON THIS PROFILE</span><strong id="statTotal">—</strong><small>saved events</small></div><div class="stat-card"><span>NEEDS A DATE</span><strong id="statUnscheduled">—</strong><small>events to schedule</small></div></div>
+<div class="filters" id="gf"></div>
+<div class="filters"><select id="af" style="max-width:220px"></select><select id="df" style="max-width:150px"><option value="7">Next 7 days</option><option value="14">Next 14 days</option><option value="28">Next 28 days</option></select></div>
+
+<section data-s="ag">
+ <div class="month-wrap">
+  <div class="calendar-kicker"><span>THE CHRONICLE</span><span class="calendar-hint">Select a day to reveal its events</span></div>
+  <div class="month-head"><button id="prevMonth" aria-label="Previous month">‹</button><strong id="monthTitle">Month</strong><button id="nextMonth" aria-label="Next month">›</button></div>
+  <div class="legend"><span><i class="legend-dot wos"></i> Whiteout Survival</span><span><i class="legend-dot ks"></i> Kingshot</span><span><i class="legend-dot both"></i> Both</span></div>
+  <div class="month-grid" id="monthGrid"></div>
+  <div class="selected-day" id="selectedDay"></div>
+ </div>
+ <div class="next" id="next"></div><div id="agenda"></div>
+</section>
+
+<section data-s="ev" hidden>
+<button class="btn" data-new="1" style="width:100%">Add event</button>
+<form id="ef" hidden>
+<div class="row"><label>Game<select id="eg"><option value="WOS">Whiteout Survival</option><option value="KS">Kingshot</option><option value="BOTH">Both games</option></select></label><label>Alliance<input id="ea" list="al" maxlength="20"><datalist id="al"></datalist></label></div>
+<label>Event name<input id="en" maxlength="50" required></label>
+<div class="row"><label>Repeats<select id="er"></select></label><label>Next date (UTC)<input id="ed" type="date"></label><label>Time (UTC)<input id="et" type="time"></label></div>
+<small>Leave the date or time empty if it isn’t known yet. Events without a date stay under “Unscheduled”.</small>
+<div class="row"><button class="btn">Save event</button><button type="button" class="ghost" data-cancel="1">Cancel</button><button type="button" class="ghost" data-del="1" id="edel" hidden>Delete</button></div>
+</form>
+<ul id="elist"></ul>
+</section>
+
+<section data-s="sy" hidden>
+<h2>Personalize your calendar</h2>
+ <div class="settings-grid">
+  <label>Appearance<select id="theme"><option value="auto">Match device</option><option value="light">Light</option><option value="dark">Dark</option><option value="midnight">Midnight</option><option value="forest">Forest</option></select></label>
+  <label>Accent colour<input id="accent" type="color" value="#2a6fc0"></label>
+  <label>Week starts on<select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+  <label>Calendar density<select id="compact"><option value="no">Comfortable</option><option value="yes">Compact</option></select></label>
+  <label>Calendar title<input id="calTitle" maxlength="32" placeholder="My gaming calendar"></label>
+ </div>
+ <p><button class="ghost" id="resetStyle">Reset appearance</button></p>
+ <h2>Live updates from your sheet (no API needed)</h2>
+<small>Paste the web app link from the feed script (steps below). The app then reloads your events from the Google Sheet whenever you open it and every 15 minutes. The sheet becomes the source of truth, so edit events there rather than in the app. Anything changed only inside the app is replaced at the next update.</small>
+<label style="margin-top:8px">Sheet feed link<input id="feed" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+<div class="row" style="margin:8px 0"><button class="btn" id="feedNow">Update now</button><button class="ghost" id="feedOff">Stop live updates</button></div>
+<small id="feedMsg"></small><div id="feedLinks"></div>
+<details><summary>Set up the feed (about 5 minutes, no Cloud project)</summary><ol>
+<li>Open your Gaming Tracker sheet and choose Extensions, then Apps Script.</li>
+<li>Delete the sample code and paste in the contents of calendar-feed.gs from this folder. Save.</li>
+<li>Choose Deploy, New deployment, type Web app. Set Execute as to Me and Who has access to Anyone, then Deploy. Allow the permissions. Google warns the script is unverified because it is yours alone, so choose Advanced and continue.</li>
+<li>Copy the Web app URL and paste it into the box above. Your calendar links then appear below it.</li>
+<li>If you change the script later, use Deploy, Manage deployments, edit the deployment and choose New version.</li></ol>
+<small>Anyone who has the link can read your event list, but not the rest of your sheet.</small></details>
+<details><summary>Make your phone calendar update by itself</summary><ol>
+<li>Copy your calendar link from the box above (the one that ends with format=ics).</li>
+<li>Google Calendar: in a browser, open Other calendars (+), choose From URL, paste the link and add it. It then shows in the Calendar app on your phone. If Google refuses the link, add &amp;file=feed.ics to the end.</li>
+<li>iPhone: Settings, Calendar, Accounts, Add Account, Other, Add Subscribed Calendar, paste the link.</li></ol>
+<small>Edits in the sheet reach the phone calendar on its own, with no files. Google refreshes subscribed calendars on its own schedule, usually within a day. Apple lets you choose how often. Apple Calendar uses the reminders in the feed. Google ignores them, so set a default notification for this calendar in its settings. If you don’t see that option, use the 📅 buttons instead.</small></details>
+<h2>Google Calendar (live sync)</h2>
+<small>Adds every dated event to your Google Calendar with its repeat and a reminder. Your phone’s Calendar app then alerts you even when this app is closed. Press Sync after changes, or just edit events here while you are signed in and they update by themselves.</small>
+<label style="margin-top:8px">Google client ID<input id="gcid" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off"></label>
+<div class="row" style="margin:8px 0"><button class="btn" id="gsync">Sync all events to Google Calendar</button><button class="ghost" id="gclear">Remove them from Google Calendar</button></div>
+<small id="gmsg"></small>
+<details><summary>One-time setup (about 10 minutes)</summary><ol>
+<li>Put this folder on a free static host such as GitHub Pages or Netlify, so the app has an https address. Google sign-in does not work from a local file.</li>
+<li>Go to console.cloud.google.com, create a project, then open APIs &amp; Services, Library and enable Google Calendar API.</li>
+<li>Open OAuth consent screen, choose External, fill in an app name, and add your own Google account (and Erin’s) as Test users.</li>
+<li>Open Credentials, Create credentials, OAuth client ID, Web application. Under Authorized JavaScript origins add your app’s address, for example https://yourname.github.io (no path).</li>
+<li>Copy the Client ID, paste it above and tap Sync. Google warns the app is unverified because it is yours alone. Choose Advanced, then continue.</li></ol>
+<small>Sign-in lasts about an hour, so the app asks you to confirm again later. Events go into your main calendar. Each event also has a 📅 button that opens Google Calendar ready to save, with no setup at all.</small></details>
+<h2>Calendar file (fallback, also for iPhone)</h2>
+<div class="row"><label>Reminder before each event<select id="lead"><option value="-1">No reminder</option><option value="0">At start</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label><label>Calendar block length<select id="dur"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></label></div>
+<p><button class="btn" id="exp" style="width:100%">Export calendar file (.ics)</button></p>
+<small>Exports every dated event on the selected person's profile, across all games and alliances, with repeats built in. Filters do not limit this export. Open the file on your phone and add it to Google Calendar, Samsung Calendar or Apple Calendar. After that your calendar sends the reminders even when this app is closed. Events without a date cannot be included. A downloaded file is a snapshot, so export again after you change events.</small>
+<h2>In-app alerts</h2>
+<p><button class="ghost" id="al2"></button></p>
+<small>Alerts work only while this app is open. For reminders when it is closed, sync to Google Calendar above.</small>
+<h2>Time zone for this profile</h2>
+<input id="tz" list="tzl" placeholder="e.g. Asia/Colombo"><datalist id="tzl"><option>Asia/Colombo</option><option>America/Chicago</option><option>America/New_York</option><option>Europe/London</option><option>UTC</option></datalist>
+<small id="tzmsg">Uses a time zone name, so daylight saving is handled for you.</small>
+<h2>Backup and sharing</h2>
+<p><button class="ghost" id="bk">Export backup</button> <label class="ghost" style="display:inline-block;color:var(--ink)">Import backup<input id="im" type="file" accept="application/json" hidden></label></p>
+<small>Everything is stored on this device only. A backup file lets you move to a new phone or share your event list with a teammate.</small>
+<small style="margin-top:8px">Artwork: <a href="https://pixabay.com/illustrations/castle-fantasy-dream-magic-sky-4486017/" target="_blank" rel="noopener">winter castle</a> and <a href="https://pixabay.com/illustrations/path-castle-garden-ruins-fantasy-8532602/" target="_blank" rel="noopener">fantasy pathway</a> from Pixabay (Content License). Starting events came from your Gaming Tracker sheet (tabs Iranda and Erin). “Monthly” is treated as every 4 weeks, so change an event’s repeat if it follows the calendar month. Not affiliated with Century Games.</small>
+</section>
+</main>
+<script>
+const SEED={"iranda":{"name":"Iranda","tz":"Asia/Colombo","ev":[{"id":1,"g":"BOTH","a":"All","n":"Alliance Championship","r":7,"d":"2026-12-15","t":"00:00"},{"id":2,"g":"KS","a":"rTd","n":"Bear Trap","r":2,"d":"2026-12-15","t":"01:30"},{"id":3,"g":"WOS","a":"EBS","n":"Crazy Joe","r":14,"d":"2026-12-15","t":"13:00"},{"id":4,"g":"KS","a":"rTd","n":"Viking Vengeance","r":14,"d":"2026-12-15","t":"20:30"},{"id":5,"g":"WOS","a":"EBS","n":"Bear Trap","r":2,"d":"2026-12-16","t":"19:00"},{"id":6,"g":"KS","a":"rTd","n":"Sanctuary Battle","r":7,"d":"2026-12-18","t":"14:00"},{"id":7,"g":"WOS","a":"EBS","n":"Fort/SH Battle","r":7,"d":"2026-12-18","t":null},{"id":8,"g":"BOTH","a":"All","n":"SvS/KvK Prep Week","r":28,"d":"2026-12-27","t":"00:00"},{"id":9,"g":"KS","a":"rTd","n":"Golden Glaives","r":14,"d":"2026-12-28","t":"00:00"},{"id":10,"g":"KS","a":"rTd","n":"Eternity's Reach","r":14,"d":"2026-12-29","t":null},{"id":11,"g":"WOS","a":"EBS","n":"Mercenary Prestige","r":21,"d":"2027-01-01","t":"00:00"},{"id":12,"g":"BOTH","a":"All","n":"SvS/KvK Castle Battle","r":28,"d":"2027-01-02","t":"12:00"},{"id":13,"g":"KS","a":"","n":"Alliance Brawl","r":28,"d":"2027-01-03","t":"00:00"},{"id":14,"g":"WOS","a":"EBS","n":"Alliance Showdown","r":28,"d":"2027-01-03","t":"00:00"},{"id":15,"g":"KS","a":"rTd","n":"Cesares Fury","r":28,"d":"2027-01-08","t":"00:00"},{"id":16,"g":"KS","a":"rTd","n":"Swordland Showdown","r":28,"d":"2027-01-10","t":"02:00"},{"id":17,"g":"WOS","a":"EBS","n":"Tundra Arms League","r":28,"d":null,"t":"00:00"},{"id":18,"g":"WOS","a":"EBS","n":"Winter Siege","r":28,"d":"2027-01-09","t":"00:00"},{"id":19,"g":"WOS","a":"EBS","n":"FrostFire Mine","r":14,"d":null,"t":null}]},"erin":{"name":"Erin","tz":"America/Chicago","ev":[{"id":20,"g":"BOTH","a":"All","n":"Alliance Championship","r":7,"d":"2026-12-15","t":"00:00"},{"id":21,"g":"KS","a":"rTd","n":"Bear Trap","r":2,"d":"2026-12-15","t":"01:30"},{"id":22,"g":"WOS","a":"LGN","n":"Bear Trap","r":2,"d":"2026-12-15","t":"02:00"},{"id":23,"g":"WOS","a":"EBS","n":"Crazy Joe","r":14,"d":"2026-12-15","t":"13:00"},{"id":24,"g":"WOS","a":"LGN","n":"Crazy Joe","r":14,"d":"2026-12-15","t":"20:00"},{"id":25,"g":"KS","a":"rTd","n":"Viking Vengeance","r":14,"d":"2026-12-15","t":"20:30"},{"id":26,"g":"WOS","a":"EBS","n":"Bear Trap","r":2,"d":"2026-12-16","t":"19:00"},{"id":27,"g":"KS","a":"rTd","n":"Sanctuary Battle","r":7,"d":"2026-12-18","t":"14:00"},{"id":28,"g":"WOS","a":"BOTH","n":"Fort/SH Battle","r":7,"d":"2026-12-18","t":null},{"id":29,"g":"WOS","a":"LGN","n":"Canyon Clash","r":28,"d":"2026-12-26","t":"19:00"},{"id":30,"g":"BOTH","a":"All","n":"SvS/KvK Prep Week","r":28,"d":"2026-12-27","t":"00:00"},{"id":31,"g":"WOS","a":"LGN","n":"Foundry","r":14,"d":"2026-12-27","t":"19:00"},{"id":32,"g":"KS","a":"rTd","n":"Golden Glaives","r":14,"d":"2026-12-28","t":"00:00"},{"id":33,"g":"KS","a":"rTd","n":"Eternity's Reach","r":14,"d":"2026-12-29","t":null},{"id":34,"g":"WOS","a":"EBS","n":"Mercenary Prestige","r":21,"d":"2027-01-01","t":"00:00"},{"id":35,"g":"BOTH","a":"All","n":"SvS/KvK Castle Battle","r":28,"d":"2027-01-02","t":"12:00"},{"id":36,"g":"KS","a":"","n":"Alliance Brawl","r":28,"d":"2027-01-03","t":"00:00"},{"id":37,"g":"WOS","a":"All","n":"Alliance Showdown","r":28,"d":"2027-01-03","t":"00:00"},{"id":38,"g":"KS","a":"rTd","n":"Cesares Fury","r":28,"d":"2027-01-08","t":"00:00"},{"id":39,"g":"KS","a":"rTd","n":"Swordland Showdown","r":28,"d":"2027-01-10","t":"02:00"},{"id":40,"g":"WOS","a":"EBS","n":"Tundra Arms League","r":28,"d":null,"t":"00:00"},{"id":41,"g":"WOS","a":"BOTH","n":"Winter Siege","r":28,"d":"2027-01-09","t":"00:00"},{"id":42,"g":"WOS","a":"BOTH","n":"FrostFire Mine","r":14,"d":null,"t":null}]}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY='gevents-v1',pad=n=>String(n).padStart(2,'0');
+let S={prof:'iranda',game:'ALL',ally:'ALL',view:'ag',days:14,lead:15,dur:60,alert:0,theme:'auto',accent:'#2a6fc0',weekStart:0,compact:'no',calTitle:'',monthOffset:0,selectedDate:null,p:JSON.parse(JSON.stringify(SEED))};
+try{const r=localStorage.getItem(KEY);if(r){const x=JSON.parse(r);if(x&&x.p&&x.p.iranda&&x.p.erin)S=Object.assign(S,x)}}catch(e){}
+S=Object.assign({theme:'auto',accent:'#2a6fc0',weekStart:0,compact:'no',calTitle:'',monthOffset:0,selectedDate:null},S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const P=()=>S.p[S.prof];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RP=[[0,'One time'],[1,'Daily'],[2,'Every 2 days'],[7,'Weekly'],[14,'Every 2 weeks'],[21,'Every 3 weeks'],[28,'Every 4 weeks']];
+const rtxt=r=>(RP.find(x=>x[0]==r)||[0,'Every '+r+' days'])[1];
+const tzOK=tz=>{try{new Intl.DateTimeFormat('en',{timeZone:tz});return true}catch(x){return false}};
+const anchor=e=>{if(!e.d)return null;const[y,m,d]=e.d.split('-').map(Number),[h,mi]=(e.t||'00:00').split(':').map(Number);return Date.UTC(y,m-1,d,h,mi)};
+const fm=(ms,o)=>new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:P().tz},o)).format(ms);
+const dayKey=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:P().tz}).format(ms);
+const loct=ms=>fm(ms,{hour:'2-digit',minute:'2-digit',hour12:false});
+const utct=ms=>new Date(ms).toISOString().slice(11,16);
+const keyOf=(e,ms)=>e.t?dayKey(ms):new Date(ms).toISOString().slice(0,10);
+const lbl=k=>new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'short'}).format(new Date(k+'T12:00:00Z'));
+const gtag=g=>g=='BOTH'?'Both':g=='WOS'?'WoS':'KS';
+const vis=()=>P().ev.filter(e=>(S.game=='ALL'||e.g=='BOTH'||e.g==S.game)&&(S.ally=='ALL'||e.a==S.ally));
+function occs(e,from,until){
+  const a=anchor(e);if(a==null)return[];const p=e.r*864e5,o=[],f=e.t?from:Math.floor(from/864e5)*864e5;
+  if(!p){if(a>=f&&a<=until)o.push(a);return o}
+  for(let t=a+Math.max(0,Math.ceil((f-a)/p))*p;t<=until&&o.length<80;t+=p)o.push(t);return o;
+}
+const cdf=ms=>{let s=Math.max(0,Math.floor(ms/1000));const d=Math.floor(s/86400);s%=86400;return(d?d+'d ':'')+pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const note=m=>{const b=$('#bn');b.textContent=m;b.hidden=false};$('#bn').onclick=()=>$('#bn').hidden=true;
+
+function row(e,ms,cd){
+  return `<li class="ev ${e.g}"><div class="b"><b>${esc(e.n)}</b><small><span class="g ${e.g}">${gtag(e.g)}</span>${e.a?' '+esc(e.a):''} · ${e.t?loct(ms)+' your time · '+utct(ms)+' UTC':'<span class="tbd">time TBD</span>'} · ${rtxt(e.r)}</small></div>${cd?`<span class="cd" data-ms="${ms}"></span>`:''}${gcal(e)?`<a class="ic" href="${gcal(e)}" target="_blank" rel="noopener" aria-label="Add ${esc(e.n)} to Google Calendar" title="Add to Google Calendar">📅</a>`:''}</li>`;
+}
+function agenda(){
+  const now=Date.now(),list=[];
+  vis().forEach(e=>occs(e,now-18e5,now+S.days*864e5).forEach(ms=>list.push([e,ms])));
+  list.sort((a,b)=>a[1]-b[1]);
+  const nx=list.filter(x=>x[0].t&&x[1]>=now-18e5).slice(0,3);
+  $('#next').innerHTML=nx.map(([e,ms])=>row(e,ms,1)).join('');
+  const today=dayKey(now);let cur='',h='';
+  list.forEach(([e,ms])=>{const k=keyOf(e,ms);if(k!==cur){cur=k;h+=`<div class="day">${lbl(k)}${k==today?'<i>Today</i>':''}</div>`}h+=`<ul>${row(e,ms,0)}</ul>`});
+  $('#agenda').innerHTML=(nx.length?'<h2>Coming up, by day</h2>':'')+(h||'<p class="mut">No events in this range for the current filters.</p>');
+  const un=vis().filter(e=>!e.d);if(un.length)$('#agenda').innerHTML+=`<h2>Unscheduled</h2><small>Set a date in the Events tab so these appear in your agenda.</small><ul style="margin-top:6px">${un.map(e=>row(e,0,0)).join('')}</ul>`;
+}
+function elist(){
+  const now=Date.now(),L=vis().map(e=>{const o=occs(e,now-18e5,now+400*864e5)[0];return[e,o]});
+  L.sort((a,b)=>(a[1]==null)-(b[1]==null)||a[1]-b[1]);
+  $('#elist').innerHTML=L.map(([e,ms])=>`<li class="ev ${e.g}"><div class="b"><b>${esc(e.n)}</b><small><span class="g ${e.g}">${gtag(e.g)}</span>${e.a?' '+esc(e.a):''} · ${rtxt(e.r)} · ${e.d?(e.t?utct(anchor(e))+' UTC':'time TBD'):'<span class="tbd">date TBD</span>'}</small></div><button class="ghost" data-edit="${e.id}">Edit</button>${gcal(e)?`<a class="ic" href="${gcal(e)}" target="_blank" rel="noopener" aria-label="Add ${esc(e.n)} to Google Calendar" title="Add to Google Calendar">📅</a>`:''}</li>`).join('')||'<p class="mut">No events match these filters.</p>';
+}
+function filters(){
+  $('#gf').innerHTML=[['ALL','All games'],['WOS','Whiteout Survival'],['KS','Kingshot']].map(([k,l])=>`<button class="chip${S.game==k?' on':''}" data-game="${k}">${l}</button>`).join('');
+  const al=[...new Set(P().ev.filter(e=>S.game=='ALL'||e.g=='BOTH'||e.g==S.game).map(e=>e.a).filter(Boolean))].sort();
+  if(S.ally!='ALL'&&!al.includes(S.ally))S.ally='ALL';
+  $('#af').innerHTML='<option value="ALL">All alliances</option>'+al.map(a=>`<option${S.ally==a?' selected':''}>${esc(a)}</option>`).join('');
+  $('#al').innerHTML=[...new Set(P().ev.map(e=>e.a).filter(Boolean))].map(a=>`<option>${esc(a)}</option>`).join('');
+  $('#df').value=S.days;
+}
+
+function dashboardStats(){
+ const now=Date.now(),soon=P().ev.reduce((n,e)=>n+occs(e,now,now+7*864e5).length,0);
+ $('#statUpcoming').textContent=soon;
+ $('#statTotal').textContent=P().ev.length;
+ $('#statUnscheduled').textContent=P().ev.filter(e=>!e.d).length;
+}
+function monthCalendar(){
+ const tp=dayKey(Date.now()).split('-').map(Number),now=new Date(tp[0],tp[1]-1,tp[2]),base=new Date(now.getFullYear(),now.getMonth()+S.monthOffset,1);
+ const year=base.getFullYear(),month=base.getMonth();
+ const title=base.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ $('#monthTitle').textContent=S.calTitle ? (S.calTitle+' · '+title) : title;
+ const first=(new Date(year,month,1).getDay()-S.weekStart+7)%7;
+ const start=new Date(year,month,1-first);
+ const end=new Date(year,month+1,0);
+ const total=Math.ceil((first+end.getDate())/7)*7;
+ const from=Date.UTC(start.getFullYear(),start.getMonth(),start.getDate())-864e5;
+ const until=Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()+total)+864e5;
+ const events=[];
+ vis().forEach(e=>occs(e,from,until).forEach(ms=>events.push({e,ms,key:keyOf(e,ms)})));
+ const byDay={};events.forEach(x=>(byDay[x.key]??=[]).push(x));
+ const names=S.weekStart===1?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ let html=names.map(x=>`<div class="weekday">${x}</div>`).join('');
+ const today=dayKey(Date.now());
+ for(let i=0;i<total;i++){
+  const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+  const key=[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  const list=byDay[key]||[];
+  const selected=(S.selectedDate||today)===key;
+  html+=`<button class="cal-day${d.getMonth()!==month?' out':''}${key===today?' today':''}${selected?' selected':''}" data-date="${key}">
+   <span class="num">${d.getDate()}</span><span class="dots">${list.slice(0,5).map(x=>`<i class="dot ${x.e.g}"></i>`).join('')}</span>
+   ${list.length?`<span class="cal-count">${list.length} event${list.length===1?'':'s'}</span>`:''}
+  </button>`;
+ }
+ $('#monthGrid').innerHTML=html;
+ const chosen=S.selectedDate||today;
+ const chosenEvents=(byDay[chosen]||[]).sort((a,b)=>a.ms-b.ms);
+ const dateLabel=new Date(chosen+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('#selectedDay').innerHTML=`<h3>${dateLabel}</h3>${chosenEvents.length?chosenEvents.map(x=>row(x.e,x.ms,0)).join(''):'<small class="mut">No events on this date. Select another day to explore.</small>'}`;
+}
+function applyAppearance(){
+ document.body.dataset.theme=S.theme==='auto'?'':S.theme;
+ document.body.dataset.compact=S.compact;
+ document.documentElement.style.setProperty('--acc',S.accent||'#2a6fc0');
+ $('#theme').value=S.theme;$('#accent').value=S.accent;$('#weekStart').value=S.weekStart;$('#compact').value=S.compact;$('#calTitle').value=S.calTitle||'';
+}
+
+function renderAll(){
+  $('#profs').innerHTML=Object.entries(S.p).map(([k,p])=>`<button data-prof="${k}" class="${S.prof==k?'on':''}">${esc(p.name)}</button>`).join('');
+  $('#tzn').textContent=P().tz;$('#tz').value=P().tz;
+  $$('section[data-s]').forEach(s=>s.hidden=s.dataset.s!=S.view);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==S.view));
+  filters();applyAppearance();dashboardStats();monthCalendar();agenda();elist();$('#lead').value=S.lead;$('#dur').value=S.dur;$('#al2').textContent=S.alert?'In-app alerts are on':'Turn on in-app alerts';
+}
+function tick(){
+  const n=new Date();$('#utc').textContent=n.toISOString().slice(11,19);$('#loc').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:P().tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(n);
+  $$('.cd').forEach(c=>c.textContent=cdf(+c.dataset.ms-Date.now()));
+  if(n.getSeconds()%30==0){if(S.view=='ag')agenda();alerts()}
+}
+const seen=new Set();
+function alerts(){
+  if(!S.alert)return;const n=Date.now(),L=Math.max(S.lead,5)*6e4;
+  P().ev.forEach(e=>{if(e.t)occs(e,n,n+L).forEach(ms=>{const d=ms-n,k=S.prof+e.id+ms;if(d>0&&!seen.has(k)){seen.add(k);const m=e.n+' ('+gtag(e.g)+') starts in '+Math.ceil(d/6e4)+' min';note(m);try{if(Notification.permission=='granted')new Notification(m)}catch(x){}}})});
+}
+
+/* calendar export */
+const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z');
+const ie=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+function ics(list){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gaming Events Tracker//EN','CALSCALE:GREGORIAN'];let n=0,skip=0;
+  list.forEach(e=>{const a=anchor(e);if(a==null){skip++;return}n++;
+    L.push('BEGIN:VEVENT','UID:ge-'+S.prof+'-'+e.id+'@gaming-events','DTSTAMP:'+stamp(Date.now()));
+    if(e.t)L.push('DTSTART:'+stamp(a),'DTEND:'+stamp(a+S.dur*6e4));
+    else{const d=e.d.replace(/-/g,''),nx=new Date(a+864e5).toISOString().slice(0,10).replace(/-/g,'');L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+nx)}
+    if(e.r)L.push('RRULE:FREQ=DAILY;INTERVAL='+e.r);
+    L.push('SUMMARY:'+ie('['+gtag(e.g)+'] '+e.n+(e.a?' ('+e.a+')':'')),'DESCRIPTION:'+ie((e.t?'Starts '+utct(a)+' UTC. ':'Time not set yet. ')+rtxt(e.r)+'.'));
+    if(S.lead>=0)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(e.n),'TRIGGER:'+(S.lead?'-PT'+S.lead+'M':'PT0S'),'END:VALARM');
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n,skip};
+}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+/* editing */
+function fillRepeat(r){$('#er').innerHTML=(RP.some(x=>x[0]==r)?RP:RP.concat([[r,'Every '+r+' days']])).map(([v,l])=>`<option value="${v}"${v==r?' selected':''}>${l}</option>`).join('')}
+let editing=null;
+function openForm(e){
+  editing=e||null;$('#ef').hidden=false;$('#edel').hidden=!e;
+  $('#eg').value=e?e.g:(S.game=='ALL'?'WOS':S.game);$('#ea').value=e?e.a:'';$('#en').value=e?e.n:'';$('#ed').value=e&&e.d||'';$('#et').value=e&&e.t||'';fillRepeat(e?e.r:7);$('#en').focus();
+}
+$('#ef').onsubmit=ev=>{
+  ev.preventDefault();const o={g:$('#eg').value,a:$('#ea').value.trim(),n:$('#en').value.trim(),r:+$('#er').value,d:$('#ed').value||null,t:$('#et').value||null};
+  let ev2=editing;if(editing)Object.assign(editing,o);else{ev2=Object.assign({id:Date.now()},o);P().ev.push(ev2)}gauto(ev2);
+  $('#ef').hidden=true;editing=null;S.selectedDate=null;save();renderAll();
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.prof){S.prof=d.prof;S.ally='ALL';S.selectedDate=null;$('#ef').hidden=true}
+  else if(d.v)S.view=d.v;
+  else if(d.game){S.game=d.game}
+  else if(d.new){openForm();return}
+  else if(d.edit){openForm(P().ev.find(x=>x.id==d.edit));return}
+  else if(d.cancel){$('#ef').hidden=true;return}
+  else if(d.del){if(editing){gauto(editing,1);P().ev=P().ev.filter(x=>x!==editing);editing=null;$('#ef').hidden=true}}
+  else if(d.ical){const x=P().ev.find(y=>y.id==d.ical),r=ics([x]);if(!r.n){note('Set a date for this event first.');return}dl(x.n.replace(/[^\w]+/g,'-')+'.ics',r.text,'text/calendar');return}
+  else return;
+  save();renderAll();
+});
+$('#af').onchange=e=>{S.ally=e.target.value;save();renderAll()};
+$('#df').onchange=e=>{S.days=+e.target.value;save();agenda()};
+$('#lead').onchange=e=>{S.lead=+e.target.value;save()};$('#dur').onchange=e=>{S.dur=+e.target.value;save()};
+$('#exp').onclick=()=>{const r=ics(P().ev);if(!r.n){note('No scheduled events to export.');return}dl('gaming-events-'+S.prof+'.ics',r.text,'text/calendar');note('Exported '+r.n+' events'+(r.skip?'. '+r.skip+' without a date were skipped.':'.')+' Open the file to add them to your calendar.')};
+$('#al2').onclick=()=>{S.alert=S.alert?0:1;if(S.alert&&'Notification' in window&&Notification.permission=='default')Notification.requestPermission();save();renderAll()};
+$('#tz').onchange=e=>{const v=e.target.value.trim();if(tzOK(v)){P().tz=v;$('#tzmsg').textContent='Saved.';save();renderAll()}else{$('#tzmsg').textContent='That isn’t a valid time zone name. Try something like Asia/Colombo.';e.target.value=P().tz}};
+$('#bk').onclick=()=>dl('gaming-events-backup.json',JSON.stringify(S),'application/json');
+$('#im').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!x.p||!x.p.iranda||!x.p.erin)throw 0;S=Object.assign(S,x);save();renderAll();note('Backup restored.')}catch(err){note('That file is not a Gaming Events backup.')}};
+
+$('#prevMonth').onclick=()=>{S.monthOffset--;S.selectedDate=null;save();monthCalendar()};
+$('#nextMonth').onclick=()=>{S.monthOffset++;S.selectedDate=null;save();monthCalendar()};
+$('#monthGrid').onclick=e=>{const b=e.target.closest('[data-date]');if(!b)return;S.selectedDate=b.dataset.date;save();monthCalendar()};
+$('#theme').onchange=e=>{S.theme=e.target.value;save();applyAppearance()};
+$('#accent').oninput=e=>{S.accent=e.target.value;save();applyAppearance()};
+$('#weekStart').onchange=e=>{S.weekStart=+e.target.value;save();monthCalendar()};
+$('#compact').onchange=e=>{S.compact=e.target.value;save();applyAppearance()};
+$('#calTitle').onchange=e=>{S.calTitle=e.target.value.trim();save();monthCalendar()};
+$('#resetStyle').onclick=()=>{S.theme='auto';S.accent='#2a6fc0';S.weekStart=0;S.compact='no';S.calTitle='';save();applyAppearance();monthCalendar()};
+/* Google Calendar */
+const GS='https://www.googleapis.com/auth/calendar.events',GAPI='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+let gtok=null,gexp=0;
+const gid=e=>'rp'+S.prof+e.id,gtl=e=>'['+gtag(e.g)+'] '+e.n+(e.a?' ('+e.a+')':'');
+const gdesc=e=>(e.t?'Starts '+utct(anchor(e))+' UTC. ':'Time not set yet. ')+rtxt(e.r)+'.';
+const gz=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z'),gd=ms=>new Date(ms).toISOString().slice(0,10);
+function gcal(e){const a=anchor(e);if(a==null)return null;const p=new URLSearchParams({action:'TEMPLATE',text:gtl(e),details:gdesc(e)+' From Gaming Events Tracker.'});
+  p.set('dates',e.t?gz(a)+'/'+gz(a+S.dur*6e4):gd(a).replace(/-/g,'')+'/'+gd(a+864e5).replace(/-/g,''));if(e.r)p.set('recur','RRULE:FREQ=DAILY;INTERVAL='+e.r);return 'https://calendar.google.com/calendar/render?'+p}
+function gev(e){const a=anchor(e),r={summary:gtl(e),description:gdesc(e)+' From Gaming Events Tracker.',reminders:S.lead>=0?{useDefault:false,overrides:[{method:'popup',minutes:S.lead}]}:{useDefault:true}};
+  if(e.t){r.start={dateTime:new Date(a).toISOString(),timeZone:'UTC'};r.end={dateTime:new Date(a+S.dur*6e4).toISOString(),timeZone:'UTC'}}else{r.start={date:gd(a)};r.end={date:gd(a+864e5)}}
+  if(e.r)r.recurrence=['RRULE:FREQ=DAILY;INTERVAL='+e.r];return r}
+const loadG=()=>new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>ok();s.onerror=()=>no(new Error('Could not reach Google. Check your connection.'));document.head.appendChild(s)});
+function gauth(){return new Promise((res,rej)=>{
+  if(gtok&&Date.now()<gexp)return res(gtok);const id=(S.gcid||'').trim();if(!id)return rej(new Error('Paste your Google client ID first. The setup steps are just below.'));
+  const go=()=>google.accounts.oauth2.initTokenClient({client_id:id,scope:GS,callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));gtok=r.access_token;gexp=Date.now()+(r.expires_in-60)*1e3;res(gtok)},error_callback:x=>rej(new Error('Sign-in was cancelled or blocked ('+(x.type||'popup')+').'))}).requestAccessToken();
+  (window.google&&google.accounts&&google.accounts.oauth2?Promise.resolve():loadG()).then(go,rej)})}
+async function gput(e,tok){const h={Authorization:'Bearer '+tok,'Content-Type':'application/json'},body=Object.assign({id:gid(e)},gev(e));
+  let r=await fetch(GAPI,{method:'POST',headers:h,body:JSON.stringify(body)});
+  if(r.status===409)r=await fetch(GAPI+'/'+gid(e),{method:'PUT',headers:h,body:JSON.stringify(Object.assign({},body,{status:'confirmed'}))});
+  if(!r.ok)throw new Error('Google Calendar returned error '+r.status+'.')}
+async function gdel(id,tok){const r=await fetch(GAPI+'/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});if(!r.ok&&r.status!==404&&r.status!==410)throw new Error('Google Calendar returned error '+r.status+'.')}
+async function gsync(){
+  const m=$('#gmsg');try{m.textContent='Signing in…';const tok=await gauth(),live=[];let n=0,sk=0;
+    for(const e of P().ev){if(!e.d){sk++;continue}m.textContent='Syncing event '+(++n)+'…';await gput(e,tok);live.push(gid(e))}
+    S.gs=S.gs||{};for(const id of S.gs[S.prof]||[])if(!live.includes(id))await gdel(id,tok);
+    S.gs[S.prof]=live;save();m.textContent='Done. '+n+' events are in your Google Calendar'+(sk?' ('+sk+' without a date were skipped).':'.')+' Events you edit here now update it automatically until the sign-in expires.'}catch(x){m.textContent=x.message}}
+async function gclear(){const m=$('#gmsg');try{const tok=await gauth(),L=(S.gs&&S.gs[S.prof])||[];for(const id of L)await gdel(id,tok);S.gs=S.gs||{};S.gs[S.prof]=[];save();m.textContent='Removed '+L.length+' events from your Google Calendar.'}catch(x){m.textContent=x.message}}
+function gauto(e,del){if(!(gtok&&Date.now()<gexp&&S.gs&&S.gs[S.prof]))return;const id=gid(e),L=S.gs[S.prof];
+  (del||!e.d?gdel(id,gtok).then(()=>{S.gs[S.prof]=L.filter(x=>x!==id)}):gput(e,gtok).then(()=>{if(!L.includes(id))L.push(id)})).then(()=>{save();note('Google Calendar updated.')}).catch(x=>note('Google Calendar was not updated: '+x.message))}
+/* live feed from the sheet */
+async function feedPull(){
+  const m=$('#feedMsg'),u=(S.feed||'').trim();if(!u)return;
+  try{m.textContent='Updating…';const r=await fetch(u+(u.includes('?')?'&':'?')+'format=json&t='+Date.now());if(!r.ok)throw new Error('The feed answered with error '+r.status+'.');
+    const j=await r.json();let n=0;
+    Object.keys(S.p).forEach(k=>{const rows=j[S.p[k].name];if(Array.isArray(rows)){S.p[k].ev=rows.map(x=>({id:x.id,g:x.g,a:x.a||'',n:x.n,r:x.r,d:x.d||null,t:x.t||null}));n+=rows.length}});
+    if(editing){editing=null;$('#ef').hidden=true}S.feedAt=Date.now();save();renderAll();m.textContent='Updated at '+new Date().toLocaleTimeString()+'. '+n+' events loaded from your sheet.'}
+  catch(x){m.textContent='Could not update from the sheet. '+x.message+' Check that the script is deployed with access set to Anyone.'}}
+function feedLinks(){const u=S.feed;$('#feedLinks').innerHTML=u?Object.values(S.p).map(p=>`<label>${esc(p.name)} calendar link<input readonly value="${esc(u+'?who='+encodeURIComponent(p.name)+'&format=ics')}" onfocus="this.select()"></label>`).join(''):''}
+S.feed=S.feed||'';$('#feed').value=S.feed;feedLinks();
+$('#feed').onchange=e=>{S.feed=e.target.value.trim().replace(/\?.*$/,'');$('#feed').value=S.feed;save();feedLinks();if(S.feed)feedPull()};
+$('#feedNow').onclick=()=>S.feed?feedPull():($('#feedMsg').textContent='Paste your feed link first.');
+$('#feedOff').onclick=()=>{S.feed='';$('#feed').value='';save();feedLinks();$('#feedMsg').textContent='Live updates are off. Your events stay as they are.'};
+setInterval(()=>{if(S.feed&&!document.hidden)feedPull()},15*6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.feed&&Date.now()-(S.feedAt||0)>3e5)feedPull()});
+S.gcid=S.gcid||'';S.gs=S.gs||{};$('#gcid').value=S.gcid;if(S.gcid)loadG().catch(()=>{});
+$('#gcid').onchange=e=>{S.gcid=e.target.value.trim();save();if(S.gcid)loadG().catch(()=>{})};$('#gsync').onclick=gsync;$('#gclear').onclick=gclear;
+if(S.feed)feedPull();
+renderAll();setInterval(tick,1000);tick();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
